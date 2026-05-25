@@ -26,6 +26,9 @@
 
 QueueHandle_t PotentiometerQueue;
 
+volatile UBaseType_t producer_watermark;
+volatile UBaseType_t consumer_watermark;
+volatile UBaseType_t visualrep_watermark;
 /* * Requirement: Sample Potentiometer and send to FreeRTOS Queue.
  * Constraint: Pass by copy to prevent memory corruption. Yield CPU for 50ms after reading.
  */
@@ -34,6 +37,8 @@ void vProducerTask(void *pvParameters){
 	uint16_t adc_value = 0;
 
 	while(1){
+		producer_watermark = uxTaskGetStackHighWaterMark(NULL);
+
 		adc_value = ADC_Read();
 		xQueueSend(PotentiometerQueue, &adc_value, 0);
 		vTaskDelay(pdMS_TO_TICKS(50));
@@ -47,6 +52,8 @@ void vConsumerTask(void *pvParameters){
 	uint16_t received_value = 0;
 
 	while(1){
+		consumer_watermark = uxTaskGetStackHighWaterMark(NULL);
+
 		if(xQueueReceive(PotentiometerQueue, &received_value, portMAX_DELAY) == pdPASS){
 
 			if(received_value > 128) {
@@ -68,6 +75,8 @@ void vVisualRepTask(void *pvParamters){
 	GPIOA_MODER |= (1 << 12);
 
 	    while(1) {
+	    	visualrep_watermark = uxTaskGetStackHighWaterMark(NULL);
+
 	        GPIOA_ODR ^= (1 << 6);
 	        vTaskDelay(pdMS_TO_TICKS(250));
 	    }
