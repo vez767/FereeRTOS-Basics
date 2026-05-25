@@ -59,6 +59,21 @@ void vConsumerTask(void *pvParameters){
 	}
 }
 
+/* * Requirement: Provide visual proof OS scheduler is running without crashing.
+ * Constraint: Must run at highest priority to preempt all other tasks.
+ */
+void vVisualRepTask(void *pvParamters){
+	RCC_AHB1ENR |= (1 << 0);
+	GPIOA_MODER &= ~(3 << 12);
+	GPIOA_MODER |= (1 << 12);
+
+	    while(1) {
+	        GPIOA_ODR ^= (1 << 6);
+	        vTaskDelay(pdMS_TO_TICKS(250));
+	    }
+	}
+
+
 int main(void) {
     // 1. Initialize Silicon via your custom driver
     ADC_Init();
@@ -71,6 +86,8 @@ int main(void) {
         // 3. Hire the Workers
         xTaskCreate(vProducerTask, "Producer", 128, NULL, 1, NULL);
         xTaskCreate(vConsumerTask, "Consumer", 128, NULL, 1, NULL);
+
+        xTaskCreate(vVisualRepTask, "VisualRep", 128, NULL, 2, NULL);
     }
 
     vTaskStartScheduler();
