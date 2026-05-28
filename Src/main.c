@@ -107,7 +107,7 @@ void D12_PWM_Init(void){
 		NVIC_Init();
 		D12_PWM_Init();
 
-		// 2. Build the Pipe
+
 		PotentiometerQueue = xQueueCreate(5, sizeof(uint16_t));
 		ButtonSemaphore = xSemaphoreCreateBinary();
 
@@ -125,6 +125,9 @@ void D12_PWM_Init(void){
 			}
 	}
 
+										//<--------->//
+
+
 	void EXTI15_10_IRQHandler(void){
 		if(EXTI_PR & (1 << 13)){
 
@@ -134,4 +137,20 @@ void D12_PWM_Init(void){
 			xSemaphoreGiveFromISR(ButtonSemaphore, &xHigherPriorityTaskWoken);
 			portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 		}
+	}
+
+	void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName){
+
+		(void)xTask;
+		(void)pcTaskName;
+
+		GPIOA_ODR &= ~(1 << 6);
+		while(1){
+			GPIOA_ODR ^= (1 << 5);
+
+			for(volatile uint32_t i = 0; i < 500000; i++) {
+				__asm("NOP"); // No Operation
+			}
+		}
+
 	}
